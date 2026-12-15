@@ -17,6 +17,7 @@ const apiUrl = "https://cleanip.io/api/cf-best-ip?region=mix2&count=50&format=tx
 patch("src/common/init.ts", '    cleanIPs: [],', '    cleanIPs: [],\n    cleanIPApiUrl: "' + apiUrl + '",');
 patch("src/types/global.d.ts", '        cleanIPs: string[];', '        cleanIPs: string[];\n        cleanIPApiUrl: string;');
 patch("src/kv.ts", '            ["cleanIPs"],', '            ["cleanIPs"],\n            ["cleanIPApiUrl"],');
+patch("src/kv.ts", '            settings: proxySettings,', '            settings: { ...settings, ...proxySettings },');
 patch("src/assets/panel/index.html",
     '                    <div class="form-control">\n                        <label for="VLConfigs">⚙️ Protocols</label>',
     '                    <div class="form-control">\n                        <label for="cleanIPApiUrl">🌐 Clean IP API 地址</label>\n                        <div>\n                            <input type="url" id="cleanIPApiUrl" name="cleanIPApiUrl" placeholder="' + apiUrl + '">\n                        </div>\n                    </div>\n                    <div class="form-control">\n                        <label for="VLConfigs">⚙️ Protocols</label>');
@@ -35,7 +36,7 @@ const helper = [
 '            const body = await response.text();',
 '            const ipv4 = /^(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)$/;',
 '            const ipv6 = /^\\[[0-9a-fA-F:]+\\]$/;',
-'            const freshIPs = [...new Set(body.split(/\\r?\\n/).map(value => value.trim()).filter(value => value && !value.startsWith("#") && !value.startsWith("//")).filter(value => ipv4.test(value) || ipv6.test(value)))];',
+'            const freshIPs = [...new Set(body.split(/\\r?\\n/).map(value => value.trim()).map(value => value.includes(":") && !value.startsWith("[") ? "[" + value + "]" : value).filter(value => value && !value.startsWith("#") && !value.startsWith("//")).filter(value => ipv4.test(value) || ipv6.test(value)))];',
 '            if (!freshIPs.length) throw new Error("Clean IP API returned no valid IP addresses");',
 '            apiIPs = freshIPs.slice(0, 50);',
 '            await env.kv.put("cleanIPApiCache", JSON.stringify(apiIPs));',
