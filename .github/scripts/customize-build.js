@@ -54,7 +54,7 @@ const helper = [
 '        } catch (error) {',
 '            console.warn("Clean IP API failed; using cached results:", error);',
 '            try {',
-'                const cached = await env.kv.get("cleanIPApiCache", { type: "json" });',
+'                const cached: any = await env.kv.get("cleanIPApiCache", { type: "json" });',
 '                if (Array.isArray(cached)) apiIPs = cached;',
 '                else if (cached && Array.isArray(cached.ips)) { apiIPs = cached.ips; apiPorts = Array.isArray(cached.ports) ? cached.ports : []; }',
 '            } catch (cacheError) { console.warn("Clean IP API cache unavailable:", cacheError); }',
