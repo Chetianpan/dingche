@@ -37,9 +37,9 @@ jobs:
           console.log("Clean IP API content-type:", response.headers.get("content-type"));
           console.log("Clean IP API body preview:", JSON.stringify(body.slice(0, 1000)));
           if (!response.ok) throw new Error("Clean IP API HTTP " + response.status + ": " + body.slice(0, 200));
-          const ipv4 = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)$/;
-          const ipv6 = /^\[?[0-9a-fA-F:]+\]?$/;
-          const valid = body.split(/\r?\n/).map(v => v.trim()).filter(v => v && !v.startsWith("#") && !v.startsWith("//")).filter(v => ipv4.test(v) || (v.includes(":") && ipv6.test(v)));
+          const ipv4 = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?::\d{1,5})?$/;
+          const ipv6 = /^\[[0-9a-fA-F:]+\](?::\d{1,5})?$/;
+          const valid = body.split(/\r?\n/).map(v => v.split("#", 1)[0].trim()).filter(v => ipv4.test(v) || ipv6.test(v) || (v.includes(":") && /^[0-9a-fA-F:]+$/.test(v)));
           if (!valid.length) throw new Error("Clean IP API returned no recognizable IP lines");
           console.log("Clean IP API check passed; candidate lines:", valid.length);
           NODE
