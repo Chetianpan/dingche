@@ -1,0 +1,63 @@
+name: Build customized BPB v4.1.3 worker
+
+on:
+  push:
+    branches:
+      - clean-ip-api-v413
+    paths:
+      - ".github/scripts/customize-build.js"
+      - ".github/workflows/build-worker.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout customization repository
+        uses: actions/checkout@v4
+        with:
+          ref: clean-ip-api-v413
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Get official BPB v4.1.3 source
+        run: git clone --depth 1 --branch v4.1.3 https://github.com/bia-pain-bache/BPB-Worker-Panel.git upstream
+      - name: Apply custom Clean IP API changes
+        run: node .github/scripts/customize-build.js upstream
+      - name: Verify Clean IP API response
+        run: |
+          node --input-type=module <<'NODE'
+          const url = "https://cleanip.io/api/cf-best-ip?region=mix2&count=50&format=txt";
+          const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+          const body = await response.text();
+          console.log("Clean IP API content-type:", response.headers.get("content-type"));
+          console.log("Clean IP API body preview:", JSON.stringify(body.slice(0, 1000)));
+          if (!response.ok) throw new Error("Clean IP API HTTP " + response.status + ": " + body.slice(0, 200));
+          const ipv4 = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?::\d{1,5})?$/;
+          const ipv6 = /^\[[0-9a-fA-F:]+\](?::\d{1,5})?$/;
+          const valid = body.split(/\r?\n/).map(v => v.split("#", 1)[0].trim()).filter(v => ipv4.test(v) || ipv6.test(v) || (v.includes(":") && /^[0-9a-fA-F:]+$/.test(v)));
+          if (!valid.length) throw new Error("Clean IP API returned no recognizable IP lines");
+          console.log("Clean IP API check passed; candidate lines:", valid.length);
+          NODE
+      - name: Install dependencies and build
+        working-directory: upstream
+        run: |
+          npm install --no-audit --no-fund
+          npm run check
+          NODE_ENV=mangle npm run build
+      - name: Update worker on customization branch
+        run: |
+          cp upstream/dist/worker.js _worker.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add _worker.js
+          if git diff --cached --quiet; then
+            echo "Generated worker is unchanged."
+          else
+            git commit -m "Build BPB v4.1.3 with Clean IP API integration [skip ci]"
+            git push
+          fi
